@@ -1,0 +1,8 @@
+GitHub Invertocat mark
+Source: GitHub official Brand Toolkit
+Archive: https://brand.github.com/GitHub_Logos.zip
+File: GitHub Logos/PNG/GitHub_Invertocat_Black.png
+
+The application uses the original transparent mark as its shape mask for the
+small GitHub profile links. Source artwork remains unmodified in this file:
+github-invertocat.png
