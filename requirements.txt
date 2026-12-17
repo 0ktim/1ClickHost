@@ -1,0 +1,5 @@
+customtkinter>=5.2.2,<6
+Flask>=3.0,<4
+waitress>=3.0,<4
+Pillow>=10.0,<13
+pystray>=0.19,<1

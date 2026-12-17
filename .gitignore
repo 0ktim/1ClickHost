@@ -1,0 +1,13 @@
+.venv/
+.venv.broken-*/
+__pycache__/
+*.py[cod]
+*.tmp
+*.download
+/.1clickhost-bootstrap.lock
+/logs/
+/data/settings.json
+/data/sites.json
+/data/.ssh/
+bin/cloudflared*.exe
+data/cloudflared-home/
