@@ -1,388 +1,201 @@
-1ClickHost v0.2.2 Alpha — Modular Architecture & Startup Update
-=======================
+# 1ClickHost v0.2.2 Alpha — Модулна архитектура и обновяване на стартирането
 
-1ClickHost serves a static website from a folder you choose and can expose it
-through a temporary Cloudflare Quick Tunnel or one of four live-tested
-anonymous SSH providers. Cloudflare remains the default.
+**1ClickHost** обслужва статичен сайт от избрана от вас папка и може да го направи достъпен през временен Cloudflare Quick Tunnel или един от четирите анонимни SSH доставчика, преминали контролиран тест в предишната версия. Cloudflare остава стандартният доставчик.
 
-START
------
-1. Install Python 3.11 or newer for Windows if it is not already installed.
-2. Double-click Start.bat.
-3. On first launch, bootstrap.py creates .venv and installs the libraries listed
-   in requirements.txt. Later launches reuse the environment when its
-   requirements fingerprint and installed packages are valid. A damaged .venv
-   is preserved under a timestamped .venv.broken-* name before recovery.
-   Cloudflared is downloaded from the official Cloudflare GitHub release when
-   the first site is started.
-4. Choose a folder containing index.html or index.htm, choose a tunnel provider,
-   then select Start.
-5. Confirm public access. Share the HTTPS address shown by the app.
+## Стартиране
 
-MODULAR APPLICATION LAYOUT
---------------------------
-main.py is the official Python entry point. Start.bat continues to be the
-normal user entry point and calls bootstrap.py, which checks the local Python
-environment and starts main.py from .venv. Use Start.bat --debug to keep the
-Python console visible during startup diagnosis. The old 1ClickHost.py file is
-a small compatibility launcher; implementation code lives in oneclickhost/.
+1. Инсталирайте Python 3.11 или по-нова версия за Windows, ако още не е инсталиран.
+2. Стартирайте **Start.bat** с двойно щракване.
+3. При първото стартиране **bootstrap.py** създава **.venv** и инсталира библиотеките от **requirements.txt**. При следващи стартирания приложението използва средата повторно, ако отпечатъкът на зависимостите и инсталираните пакети са валидни. Повредена виртуална среда се запазва под име с дата **.venv.broken-*** преди възстановяването ѝ. Cloudflared се изтегля от официалното издание на Cloudflare при стартиране на първия сайт.
+4. Изберете папка със **index.html** или **index.htm**, посочете тунелен доставчик и натиснете START.
+5. Изчакайте потвърждение за публичния достъп и споделете показания HTTPS адрес.
 
-The oneclickhost package separates application composition, core site
-lifecycle, individual tunnel providers, the loopback static server, filesystem
-and URL security, Windows process management, storage, localization, and UI
-pages. Application version metadata is defined in oneclickhost/version.py;
-project, asset, and existing root-relative data paths are defined in
-oneclickhost/paths.py. Existing settings, saved sites, SSH known hosts, and
-logs remain in their current project folders; this update does not move them.
+## Модулна структура на приложението
 
-The server's secure file route, HTTP Range conditionals, streamed response
-cleanup, and per-site request counters are separated into focused modules under
-oneclickhost/server/. Developer documentation is in docs/ARCHITECTURE.md,
-docs/DEVELOPMENT.md, and docs/PROVIDERS.md.
+**main.py** е официалната Python точка за стартиране. **Start.bat** остава обичайният вход за потребителя и стартира **bootstrap.py**, който проверява локалната Python среда и пуска **main.py** от **.venv**. Използвайте **Start.bat --debug**, за да оставите конзолата видима при диагностика на стартирането. Старият **1ClickHost.py** е малък съвместим стартер; изпълнителният код е в папката **oneclickhost/**.
 
-This update also makes Cloudflared downloads fail closed if official release
-metadata or a SHA-256 checksum is missing, malformed, mismatched, or points to
-an unexpected asset URL. Provider output parsing validates the entire URL
-token and does not accept a URL prefix while the token may still continue.
+Пакетът **oneclickhost** разделя композирането на приложението, жизнения цикъл на сайтовете, отделните тунелни доставчици, локалния статичен сървър, защитата на файловата система и URL адресите, управлението на Windows процесите, съхранението на данни, преводите и страниците на интерфейса. Версията на приложението е зададена централизирано в **oneclickhost/version.py**, а пътищата до проекта, ресурсите и съществуващите локални данни — в **oneclickhost/paths.py**. Настройките, запазените сайтове, SSH known hosts и логовете остават в съществуващите си папки; тази актуализация не ги премества.
 
-The public address is shown as unverified until Cloudflared registers a
-connection with Cloudflare Edge (or the selected SSH provider accepts its
-reverse forward), the unique session health endpoint responds,
-and a lightweight HTTPS HEAD request confirms the public root route. The
-default public confirmation window is 120 seconds. Periodic monitoring checks
-only the small unique health endpoint every 60 seconds by default. Choose
-Automatic, QUIC, or HTTP/2 in Settings. Public check interval, maximum
-confirmation time, and Normal or Diagnostic logging are configurable there.
+Защитеният файлов маршрут на сървъра, HTTP Range обработката, освобождаването на поточните отговори и броячите на заявките за всеки сайт са отделени в модули под **oneclickhost/server/**. Документацията за разработчици е в **docs/ARCHITECTURE.md**, **docs/DEVELOPMENT.md** и **docs/PROVIDERS.md**.
 
-The included example_site folder is a small site for local testing. It is never
-published automatically.
+Изтеглянето на Cloudflared вече отказва затворено, ако официалните метаданни на изданието или SHA-256 сумата липсват, са неправилни, не съвпадат или сочат към неочакван URL адрес на файл. Парсерът на изхода от доставчиците проверява целия URL токен и не приема само началната част, докато токенът може да продължи.
 
-Supported Tunnel Providers
---------------------------
-Official documentation was reviewed on 2026-12-01. The status column records
-the latest prior successful controlled `example_site` test for each provider;
-it is not a general availability guarantee and does not mean the separate
-v0.2.2 DNS-blocked recheck succeeded. See the verification report at the end.
+Публичният адрес се показва като непотвърден, докато Cloudflared не регистрира връзка към Cloudflare Edge (или избраният SSH доставчик не приеме обратното пренасочване), уникалният Health Check адрес на сесията не отговори и лека HTTPS HEAD заявка не потвърди публичния маршрут към началната страница. Стандартният прозорец за публично потвърждение е 120 секунди. Периодичният мониторинг проверява само малкия уникален Health Check адрес — стандартно на всеки 60 секунди. В „Настройки“ може да изберете Automatic, QUIC или HTTP/2 и да конфигурирате интервала, максималното време за потвърждение и Normal или Diagnostic режим на логване.
 
-Provider         | Anonymous mode and client                    | Limits, URL and visitor behavior                       | Controlled live status
------------------|----------------------------------------------|--------------------------------------------------------|----------------------
-Cloudflare       | Quick Tunnel; bundled cloudflared.exe        | Temporary URL; no account or API key                  | IMPLEMENTED AND LIVE TESTED
-Tunnl.gg         | Random SSH URL; Windows OpenSSH Client       | 3 tunnels/IP, 5 GB/day/IP, 2 h idle, 24 h max; warning | IMPLEMENTED AND LIVE TESTED
-localhost.run    | `nokey@localhost.run`; Windows OpenSSH       | Temporary `.lhr.life`; speed limits may apply         | IMPLEMENTED AND LIVE TESTED
-Pinggy           | Anonymous SSH on port 443; Windows OpenSSH   | Up to 60 min/session; browser interstitial            | IMPLEMENTED AND LIVE TESTED
-Serveo           | Anonymous SSH on port 22 or 443; Windows OpenSSH | Temporary URL; warning; subdomain exposes source IP | IMPLEMENTED AND LIVE TESTED
+Папката **example_site** съдържа малък сайт за локални тестове. Той никога не се публикува автоматично.
 
-Official provider documentation:
+## Поддържани тунелни доставчици
 
-Cloudflare Quick Tunnels: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/
-localhost.run: https://localhost.run/docs/ ; https://localhost.run/docs/cli ; https://localhost.run/docs/security
-Pinggy: https://pinggy.io/ ; https://pinggy.io/docs/ ; https://pinggy.io/docs/usages/ ; https://pinggy.io/docs/http_tunnels/screening/
-Serveo: https://serveo.net/docs/ ; https://serveo.net/terms/ ; https://status.serveo.net/
-Tunnl.gg: https://tunnl.gg/docs ; https://tunnl.gg/stable-urls ; https://tunnl.gg/pricing
+Официалната документация е прегледана на 01.12.2026 г. Статусите в таблицата показват последния предишен успешен контролиран тест с **example_site** за всеки доставчик. Те не гарантират постоянна наличност и не означават, че отделната DNS-блокирана повторна проверка на v0.2.2 е преминала. Вижте отчета за проверката по-долу.
 
-Each provider has a validated URL suffix, isolated SSH process, and
-provider-specific diagnostic headers. Serveo's anonymous generated subdomain
-exposes the originating public IP address; the app asks for explicit
-acknowledgement before starting it. Pinggy and Serveo display warning pages to
-ordinary browser visitors. The app's documented diagnostic headers allow its
-internal Health Check and root route to be verified; they do not remove the
-visitor warning page. All five providers passed controlled tests with
-example_site: localhost.run, Pinggy, and Serveo on 2026-11-30; Cloudflare and
-Tunnl.gg were rerun on 2026-12-01. Tunnl.gg's random URL mode does not require an
-account; stable URLs require an account and registered SSH key, so 1ClickHost
-does not use that mode. Public URLs are temporary and can change between
-sessions.
+| Доставчик | Анонимен режим и клиент | Ограничения, адрес и поведение за посетителите | Последен контролиран статус |
+| --- | --- | --- | --- |
+| Cloudflare | Quick Tunnel; включеният cloudflared.exe | Временен адрес; не се изискват акаунт или API ключ | РЕАЛИЗИРАН И УСПЕШНО ТЕСТВАН НА ЖИВО |
+| Tunnl.gg | Случаен SSH адрес; Windows OpenSSH Client | 3 тунела/IP, 5 GB/ден/IP, 2 ч. неактивност, максимум 24 ч.; възможно предупреждение | РЕАЛИЗИРАН И УСПЕШНО ТЕСТВАН НА ЖИВО |
+| localhost.run | nokey@localhost.run; Windows OpenSSH | Временен адрес в .lhr.life; възможни ограничения на скоростта | РЕАЛИЗИРАН И УСПЕШНО ТЕСТВАН НА ЖИВО |
+| Pinggy | Анонимен SSH през порт 443; Windows OpenSSH | До 60 минути на сесия; в браузъра може да има междинна предупредителна страница | РЕАЛИЗИРАН И УСПЕШНО ТЕСТВАН НА ЖИВО |
+| Serveo | Анонимен SSH през порт 22 или 443; Windows OpenSSH | Временен адрес; предупредителна страница; поддомейнът може да разкрие публичния IP адрес на източника | РЕАЛИЗИРАН И УСПЕШНО ТЕСТВАН НА ЖИВО |
 
-Windows OpenSSH Client is an optional Windows feature and may not be installed.
-If needed, enable “OpenSSH Client” under Settings > System > Optional features
-> Add an optional feature. OpenSSH Server is not needed. The app does not
-install SSH automatically, open inbound ports, or change firewall settings.
-The tunnel provider terminates HTTPS at its edge; HTTPS does not mean end-to-end
-encryption all the way to the local HTTP server. Review the selected folder
-before publishing it.
+### Официална документация
 
-Microsoft OpenSSH for Windows: https://learn.microsoft.com/en-us/windows-server/administration/OpenSSH/openssh-overview
+- Cloudflare Quick Tunnels: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/
+- localhost.run: https://localhost.run/docs/ ; https://localhost.run/docs/cli ; https://localhost.run/docs/security
+- Pinggy: https://pinggy.io/ ; https://pinggy.io/docs/ ; https://pinggy.io/docs/usages/ ; https://pinggy.io/docs/http_tunnels/screening/
+- Serveo: https://serveo.net/docs/ ; https://serveo.net/terms/ ; https://status.serveo.net/
+- Tunnl.gg: https://tunnl.gg/docs ; https://tunnl.gg/stable-urls ; https://tunnl.gg/pricing
 
-SECURITY
---------
-Only GET and HEAD are served. The local server listens on 127.0.0.1. Directory
-listings are disabled. Traversal, alternate data streams, reserved Windows
-device names, short-name aliases, symbolic links, junctions, other reparse
-points, and files with multiple hard links are blocked. Static files are served
-through the validated open file handle. Common secrets, configuration, and
-backup files are blocked. These filters cannot detect secrets embedded in
-HTML, JavaScript, images, or other files you choose to publish. Anyone with
-the Quick Tunnel URL can access the published files.
+Всеки доставчик има проверен домейн за публичния URL, отделен SSH процес и диагностични HTTP заглавки според доставчика. Анонимният поддомейн на Serveo може да разкрие публичния IP адрес на източника; приложението иска изрично потвърждение преди стартиране. Pinggy и Serveo показват предупредителни страници на обикновените посетители. Документираните диагностични заглавки на приложението позволяват вътрешна проверка на Health Check и началния маршрут; те не премахват предупреждението за посетителите.
 
-LIMITATIONS
------------
-Cloudflare Quick Tunnel addresses are temporary and can change each time the
-tunnel is restarted. Cloudflare does not provide an uptime guarantee for Quick
-Tunnels. They are intended for development and sharing previews, not permanent
-production hosting. A Quick Tunnel supports up to 200 in-flight requests and
-does not support Server-Sent Events (SSE).
+И петте доставчика са преминали контролирани тестове с **example_site**: localhost.run, Pinggy и Serveo на 30.11.2026 г.; Cloudflare и Tunnl.gg са проверени повторно на 01.12.2026 г. Случайният URL режим на Tunnl.gg не изисква акаунт. Постоянните адреси изискват акаунт и регистриран SSH ключ, затова 1ClickHost не използва този режим. Публичните адреси са временни и могат да се сменят при нова сесия.
 
-CONFIGURATION AND LOGS
-----------------------
-Settings and the saved site list are stored locally in data. Logs are stored
-in logs and rotate according to the configured size limit. Normal logging keeps
-essential events concise; Diagnostic mode includes Cloudflared INFO, WARN, and
-ERR lines. The in-memory event ring and provider queue remain bounded. The app
-stops its own site servers and tunnel processes when it exits; the shutdown
-guard rejects new starts and cancels pending restarts during exit.
+Windows OpenSSH Client е допълнителна функция на Windows и може да не е инсталиран. Ако е необходимо, включете „OpenSSH Client“ от „Настройки > Система > Допълнителни функции > Добавяне на функция“. OpenSSH Server не е необходим. Приложението не инсталира SSH автоматично, не отваря входящи портове и не променя настройките на защитната стена.
 
-### Creator & Developer
+Microsoft OpenSSH за Windows: https://learn.microsoft.com/en-us/windows-server/administration/OpenSSH/openssh-overview
 
-1ClickHost is created and developed by 0ktim.
+Доставчикът на тунела прекратява HTTPS връзката при своя edge. HTTPS не означава end-to-end криптиране чак до локалния HTTP сървър. Прегледайте избраната папка преди публикуване.
 
-Your PC. Your Website. Your Freedom.
+## Сигурност
+
+Приложението обслужва само GET и HEAD заявки. Локалният сървър слуша на **127.0.0.1**. Списъците с файлове са изключени. Блокират се излизане извън избраната папка, алтернативни потоци от данни, запазени имена на Windows устройства, кратки имена на файлове, символни връзки, junction-и, други reparse точки и файлове с повече от една твърда връзка. Статичните файлове се обслужват през проверен отворен файлов handle. Блокират се често срещани тайни, конфигурационни и архивни файлове.
+
+Тези филтри не могат да открият тайни, вградени в HTML, JavaScript, изображения или други файлове, които изберете да публикувате. Всеки, който разполага с Quick Tunnel адреса, може да получи достъп до публикуваните файлове.
+
+## Ограничения
+
+Cloudflare Quick Tunnel адресите са временни и могат да се сменят при всяко рестартиране на тунела. Cloudflare не гарантира непрекъсната работа на Quick Tunnels. Те са предназначени за разработка и споделяне на прегледи, а не за постоянно production хостване. Един Quick Tunnel поддържа до 200 едновременни заявки и не поддържа Server-Sent Events (SSE).
+
+## Настройки и логове
+
+Настройките и списъкът със запазени сайтове се пазят локално в **data/**. Логовете са в **logs/** и се ротират според зададения лимит. Normal режимът записва само основните събития; Diagnostic режимът включва INFO, WARN и ERR съобщенията на Cloudflared. Буферът в паметта и опашката на доставчика са ограничени по размер. При изход приложението спира собствените си локални сървъри и тунелни процеси. Shutdown Guard блокира нови стартирания и отменя планираните повторни опити.
+
+## Създател и разработчик
+
+1ClickHost е създаден и разработван от **0ktim**.
+
+**Your PC. Your Website. Your Freedom.**
 
 GitHub: [https://github.com/0ktim](https://github.com/0ktim)
 
 Copyright © 2026 0ktim.
 
-PROJECT LICENSE
----------------
-No project-level license has been specified in this initial GitHub snapshot. The dependency license references below apply only to those dependencies and do not license 1ClickHost.
+## Лицензиране
 
-LICENSES
---------
-Application dependencies are listed in requirements.txt. Their licenses are
-available from the respective projects: CustomTkinter (MIT), Flask (BSD-3),
-Waitress (ZPL-2.1), Pillow (HPND), and pystray (LGPL-3.0).
+В този първоначален GitHub пакет не е посочен лиценз за изходния код на 1ClickHost. Информацията по-долу се отнася само за лицензите на зависимостите и не предоставя лиценз за кода на проекта.
 
-Cloudflared is distributed by Cloudflare under the Cloudflare License. The
-official source is https://github.com/cloudflare/cloudflared/releases
+Зависимостите на приложението са посочени в **requirements.txt**. Техните лицензи са достъпни от съответните проекти:
 
-STABILITY AND SECURITY UPDATE — v0.1.1
--------------------------------------
-Automatic local ports are allocated by Windows and handed to Waitress as a
-pre-bound socket. Public publishing is marked ONLINE only after an HTTPS check
-confirms a per-session secret endpoint and the current index page without
-following redirects. The app retries transient checks with bounded backoff.
+- CustomTkinter — MIT: https://github.com/TomSchimansky/CustomTkinter
+- Flask — BSD-3-Clause: https://github.com/pallets/flask
+- Waitress — ZPL-2.1: https://github.com/Pylons/waitress
+- Pillow — HPND: https://github.com/python-pillow/Pillow
+- pystray — LGPL-3.0: https://github.com/moses-palmer/pystray
 
-Static file requests reject traversal, Windows alternate data streams, reserved
-device names, short-name aliases, symbolic links, junctions, and other
-reparse-point paths. Files are served through the validated open file handle;
-files with multiple hard links are rejected. Directory listing and uploads
-remain disabled. Files chosen for publishing should still be reviewed for
-embedded secrets.
+Cloudflared се разпространява от Cloudflare съгласно Cloudflare License. Официален източник: https://github.com/cloudflare/cloudflared/releases
 
-Each Cloudflared process is created in a private Windows Job Object configured
-to terminate contained child processes when the last job handle closes. Output
-is continuously drained into bounded queues. In-memory logs and rotated log
-files have fixed size limits. Automatic selection can use any TCP port Windows
-allocates; the number of sites is not capped by a fixed port retry count.
+## Актуализация за стабилност и сигурност — v0.1.1
 
-Verification limits: startup checks confirm the current session endpoint and
-that the public root route answers HEAD from the machine running 1ClickHost.
-The app does not download or hash the entire index file as part of health
-monitoring. It does not guarantee availability from every network or country.
-Quick Tunnel URLs remain temporary and are intended for previews and testing
-rather than permanent hosting.
+Автоматичните локални портове се разпределят от Windows и се подават на Waitress като предварително отворен socket. Публичното публикуване се отбелязва ONLINE само след HTTPS проверка, която потвърждава уникалния таен endpoint за сесията и текущата начална страница, без да следва пренасочвания. Приложението повтаря временните проверки с ограничено нарастващо изчакване.
 
-OPTIMIZATION & POLISH UPDATE — v0.1.4 Alpha
------------------------------------------
-Normal and Diagnostic logging modes keep routine publishing events readable
-while retaining detailed provider diagnostics on demand. Temporary DNS and
-Cloudflare edge-route failures remain in VERIFYING with rate-limited waiting
-messages; the configured verification deadline defaults to 120 seconds.
+Заявките за статични файлове блокират излизане извън папката, алтернативни потоци от данни на Windows, запазени имена на устройства, кратки имена, символни връзки, junction-и и други reparse точки. Файловете се обслужват през проверения отворен файлов handle; файлове с повече от една твърда връзка се отхвърлят. Списъците с файлове и качването са изключени. Папките за публикуване трябва да се преглеждат и за тайни, вградени в съдържанието.
 
-Periodic public monitoring now checks only the unique, small session endpoint;
-startup uses a root HEAD request. Index files have no artificial 8 MiB health
-check limit, and their contents are streamed by the local server. Settings add
-a 30/60/120/300-second monitoring interval. A centralized shutdown guard blocks
-new starts and cancels restart callbacks during exit. Start.bat now validates
-the Python environment and requirements fingerprint, reuses valid offline
-dependencies, and preserves a damaged .venv before recreating it.
+Всеки Cloudflared процес се създава в отделен Windows Job Object, настроен да прекратява включените дъщерни процеси при затваряне на последния handle към job-а. Изходът на процеса се чете постоянно в ограничени опашки. Логовете в паметта и ротираните лог файлове имат фиксирани лимити. Автоматичният избор може да използва всеки TCP порт, разпределен от Windows; броят сайтове не е ограничен от кратък списък с портове за повторен опит.
 
-CONNECTIVITY UPDATE — v0.1.3 Alpha
-----------------------------------
-Cloudflared's temporary hostname may be printed before its Edge connection is
-registered. 1ClickHost now waits for the `Registered tunnel connection` event
-before checking the unique HTTPS health endpoint. Diagnostics identify DNS,
-TLS, connection/read timeouts, proxy errors, HTTP statuses, and content
-mismatches. HTTPS certificate verification remains enabled. The configured
-urllib system proxy route is honored and logged without exposing its address.
-The transport protocol can be selected in Settings; Automatic is the default.
+Проверка на достъпа: при стартиране приложението потвърждава endpoint-а на текущата сесия и че публичният начален маршрут отговаря на HEAD заявка от машината, на която работи 1ClickHost. Приложението не изтегля и не хешира целия index файл при мониторинга. То не гарантира достъпност от всяка мрежа или държава. Quick Tunnel адресите остават временни и са предназначени за прегледи и тестове, а не за постоянно хостване.
 
-STABILITY AND RELIABILITY UPDATE — v0.1.2 Alpha
------------------------------------------------
-Stop now cancels the active session owner. That worker closes the serving gate,
-then releases the local server and tunnel before the app reports OFFLINE. New
-requests receive HTTP 503 after Stop is requested. If cleanup cannot confirm
-that resources have stopped, the site is reported as ERROR with a diagnostic.
-Starting a replacement session is held until the previous worker has finished
-and released its resources.
+## Оптимизация и подобрения — v0.1.4 Alpha
 
-Waitress workers are shut down while the server trigger is still available to
-them. Accepted channels are closed before the server loop is joined. The
-application checks the worker and server loop shutdown instead of marking the
-site OFFLINE after a timeout.
+Normal и Diagnostic режимите на логване поддържат четими рутинните събития и запазват подробната диагностика на доставчика при нужда. Временните DNS и Cloudflare edge-route грешки остават в VERIFYING с ограничена честота на съобщенията за изчакване; стандартният краен срок за потвърждение е 120 секунди.
 
-Internal health checks use a per-session random probe header and cache-busting
-query values. Valid internal checks do not increment the visitor request count;
-the health endpoint uses Cache-Control: no-store, no-cache, must-revalidate,
-max-age=0, Pragma: no-cache, and Expires: 0. The HTTP request count is a request
-count, not a unique visitor count. The private probe header is diagnostic and
-is not an authentication mechanism.
+Периодичният публичен мониторинг проверява само малкия уникален endpoint на сесията; при стартиране се изпраща HEAD заявка към началния маршрут. Няма изкуствен лимит от 8 MiB за index файловете, а съдържанието им се предава поточно от локалния сървър. Настройките предлагат интервал за мониторинг от 30/60/120/300 секунди. Централизиран Shutdown Guard блокира нови стартирания и отменя отложените повторни стартирания при изход. Start.bat проверява Python средата и отпечатъка на изискванията, използва повторно валидна офлайн среда и запазва повредена .venv преди създаване на нова.
 
-Static files support one HTTP byte range from the same validated open file
-handle used for normal responses. GET ranges return 206 with exact Content-Range
-and Content-Length headers. Unsatisfiable ranges return 416. HEAD ignores Range.
-Multiple ranges and unknown range units are ignored and served as a full 200
-response; multipart/byteranges is not supported. Conditional requests include
-ETag, Last-Modified, If-None-Match, If-Modified-Since, and If-Range handling.
-File bodies are streamed; a range does not load the entire file into memory.
+## Актуализация за свързаност — v0.1.3
 
-Cloudflare Retry-After values in seconds or HTTP-date format are not shortened.
-Delays are cancellation-aware. Delays above the app's 24-hour automatic-wait
-policy stop automatic retries and persist a per-site cooldown so pressing Start
-does not send an early request. The app does not create a new tunnel to bypass
-a public-route rate limit. Cloudflare Quick Tunnels remain temporary and are
-subject to Cloudflare availability and request limits.
+Временният Cloudflared hostname може да се появи преди регистрацията на Edge връзката. 1ClickHost изчаква събитието **Registered tunnel connection**, преди да провери уникалния HTTPS Health Check endpoint. Диагностиката различава DNS, TLS, timeout на връзката или четенето, proxy грешки, HTTP статуси и несъответстващо съдържание. Проверяването на TLS сертификата остава включено. urllib използва системните proxy настройки, а логът записва използвания път без да разкрива адреса на proxy сървъра. В „Настройки“ може да се избере транспортен протокол; Automatic е стандартният режим.
 
-TESTS
------
-Run the automated regression suite from the project folder:
+## Актуализация за стабилност и надеждност — v0.1.2 Alpha
 
-    .venv\Scripts\python.exe -m unittest discover -s tests -v
+При STOP се отменя собственикът на активната сесия. Работната нишка затваря serving gate и освобождава локалния сървър и тунела, преди приложението да покаже OFFLINE. След заявка за Stop новите заявки получават HTTP 503. Ако почистването не може да потвърди, че ресурсите са спрени, сайтът се показва като ERROR с диагностично съобщение. Новата сесия изчаква предишната нишка да приключи и да освободи ресурсите.
 
-The separate local-only lifecycle soak test uses a simulated tunnel and real
-local Waitress servers. It does not create public tunnels:
+Waitress worker-ите се спират, докато server trigger-ът все още е достъпен за тях. Приетите канали се затварят преди присъединяване на server loop нишката. Приложението проверява дали worker-ите и server loop-ът действително са приключили, вместо да отчита OFFLINE след изтичане на таймаут.
 
-    .venv\Scripts\python.exe -m tests.soak_lifecycle --cycles 100
+Вътрешните Health Check проверки използват случаен header за сесията и параметри, които заобикалят кеша. Валидните вътрешни проверки не увеличават брояча на посетителските заявки. Health endpoint-ът изпраща **Cache-Control: no-store, no-cache, must-revalidate, max-age=0**, **Pragma: no-cache** и **Expires: 0**. Броят HTTP заявки е брой заявки, а не брой уникални посетители. Частният probe header е диагностичен и не служи за удостоверяване.
 
-The soak test checks each session's final status, released port, Waitress worker
-threads, traced Python allocations, and Windows process handles before and after
-a final full garbage collection. It is separate from the normal unit suite
-because 100 real server lifecycles take longer to run.
-For a timed run, use `--duration-seconds 7200` for two hours (maximum eight
-hours); the current lifecycle is allowed to finish before the run exits. The
-Windows process handle count is also reported when the standard Windows API is
-available.
+Статичните файлове поддържат един HTTP byte range през същия проверен файлов handle, който се използва и за обикновените отговори. GET заявки за диапазон връщат 206 с точни Content-Range и Content-Length заглавки. Невалиден диапазон връща 416. HEAD игнорира Range. Множество диапазони и непознати range единици се игнорират и се връща пълният файл с 200; multipart/byteranges не се поддържа. Условните заявки включват ETag, Last-Modified, If-None-Match, If-Modified-Since и If-Range. Файловете се предават поточно; диапазонът не зарежда целия файл в паметта.
 
-One optional live integration test uses a single real Cloudflare Quick Tunnel
-and a generated temporary site (no user folder or credentials):
+Cloudflare Retry-After стойностите в секунди или HTTP дата не се съкращават. Изчакването може да бъде отменено. Стойности над 24-часовата политика за автоматично изчакване спират автоматичните повторения и се записват като cooldown за сайта, така че натискането на Start да не изпрати преждевременна заявка. Приложението не създава нов тунел, за да заобиколи ограничение на публичния маршрут. Cloudflare Quick Tunnel адресите остават временни и зависят от наличността и лимитите на Cloudflare.
 
-    .venv\Scripts\python.exe tests\live_cloudflare.py
+## Тестове
 
-It checks HTTPS health, the session and index content, forwarded probe header,
-health cache headers, one byte-range response, local port release, Cloudflared
-shutdown, and that the session-specific health body is no longer public. Run it
-only when the machine has internet access; it creates one temporary public URL.
+Стартирайте автоматичния регресионен набор от папката на проекта:
 
-The SSH live-test harness uses only example_site and runs one provider per
-invocation. It verifies the pinned host key, public URL, unique Health Check,
-root content with curl.exe and Python urllib, Edge headless behavior, process
-shutdown, local port release, and post-STOP public responses:
+~~~powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+~~~
 
-    .venv\Scripts\python.exe tests\live_ssh_provider.py --provider tunnl_gg
+Отделният локален soak test за жизнения цикъл използва симулиран тунел и реални локални Waitress сървъри. Той не създава публични тунели:
 
-Other accepted provider IDs are localhost_run, pinggy, and serveo. Those tests
-may stop at documented host-key or provider-readiness failures; an unsuccessful
-attempt never enables that provider in the application.
+~~~powershell
+.\.venv\Scripts\python.exe -m tests.soak_lifecycle --cycles 100
+~~~
 
-VERIFICATION LIMITS
--------------------
-Windows symbolic-link and Range-to-symbolic-link tests are skipped when the
-current Windows account cannot create symbolic links; the application does not
-change Developer Mode or system security settings. Cloudflare's HTTP header
-documentation says request headers are passed to the origin, but this does not
-replace running the optional live Quick Tunnel integration test. A local health
-check does not guarantee global availability, and already delivered or
-browser-cached content cannot be remotely removed after Stop.
+Soak test-ът проверява крайното състояние на всяка сесия, освободения порт, Waitress worker нишките, Python allocations и Windows process handles преди и след пълно събиране на неизползваната памет. Изпълнява се отделно от обичайния набор, защото 100 реални server жизнени цикъла отнемат повече време. За тест с времетраене използвайте **--duration-seconds 7200** за два часа (максимум осем часа); текущият цикъл се оставя да завърши. Броят Windows process handles се показва, когато стандартният Windows API е наличен.
 
-CONTROLLED LIVE CONNECTIVITY CHECK — 2026-11-30
-----------------------------------------------
-On the test network, Cloudflared returned the temporary hostname before its
-Edge registration. An immediate public DNS lookup returned getaddrinfo failed.
-The app waited for Edge registration and kept transient DNS failure in
-VERIFYING; the final controlled run passed the app health check after 5.09
-seconds. Another controlled run observed a 62.16-second delay, so the 120-second
-confirmation window accommodates real DNS/route propagation that can exceed
-the previous 30-second limit.
+Един незадължителен интеграционен тест използва истински Cloudflare Quick Tunnel и генериран временен сайт, без лична папка или идентификационни данни:
 
-The complete final run passed the example_site root route and unique health
-endpoint through curl.exe and Python urllib; Microsoft Edge headless rendered
-the expected page title. Python urllib confirmed the health body and no-store
-headers. After Stop, the health endpoint returned HTTP 502 and the local port
-was released. This is one network's result, not a global availability promise.
+~~~powershell
+.\.venv\Scripts\python.exe -m tests.live_cloudflare
+~~~
 
-CONNECTIVITY AND LIFECYCLE RECHECK — 2026-12-01
------------------------------------------------
-Cloudflare Quick Tunnel returned its URL after 5.42 seconds and registered with
-Edge after 5.91 seconds using QUIC. The application Health Check passed after
-10.95 seconds. curl.exe, Python urllib, and headless Microsoft Edge verified
-the example_site index; curl.exe and urllib also verified the unique session
-Health Check. After Stop, the local port was released and the unique endpoint
-no longer served the session.
+Той проверява HTTPS достъпа, сесията и index съдържанието, предаването на probe header, кеш заглавките на Health Check, един byte-range отговор, освобождаването на локалния порт, спирането на Cloudflared и дали специфичният за сесията Health Check body вече не е публичен. Стартирайте теста само при наличен интернет; той създава един временен публичен URL адрес.
 
-Tunnl.gg returned a random public URL after 0.77 seconds. The application
-Health Check passed after 0.70 seconds; urllib verified both the unique health
-response and root page, and curl.exe verified the root page. Edge displayed
-Tunnl.gg's visitor warning page. After Stop, the SSH process ended, the local
-port was released, and neither the session endpoint nor example_site was
-served.
+SSH тестовият инструмент използва само **example_site** и стартира по един доставчик. Проверява фиксирания host key, публичния URL, уникалния Health Check, съдържанието на началната страница с curl.exe и Python urllib, поведението на Microsoft Edge в headless режим, спирането на процеса, освобождаването на локалния порт и публичните отговори след STOP:
 
-The full automated suite passed 101 tests with 4 environment-dependent skips
-and no failures. The 4 skips require symbolic-link or hard-link permissions
-unavailable to the current Windows account/filesystem. The 100-cycle local
-lifecycle soak test passed in 110.2 seconds. Windows process handles varied
-between cycles and settled at 247 after garbage collection in the 1-, 30-, and
-100-cycle runs; this is a measured process-level count, not a claim that every
-Windows handle belongs to a site session.
+~~~powershell
+.\.venv\Scripts\python.exe -m tests.live_ssh_provider --provider tunnl_gg
+~~~
 
-MODULAR ARCHITECTURE RECHECK — 2026-12-01
-----------------------------------------
-The v0.2.1 controlled public results above are historical results from their
-recorded dates. A separate v0.2.2 recheck performed on 2026-12-01 from the
-development environment could not resolve the public provider hosts: Cloudflare's
-`api.trycloudflare.com`, `localhost.run:22`, `free.pinggy.io:443`,
-`serveo.net:22`, and `proxy.tunnl.gg:22` all failed at DNS lookup. Cloudflared
-reported `lookup api.trycloudflare.com: no such host` and exited with code 1
-before creating a tunnel; Windows OpenSSH reported “No such host is known” for
-the SSH targets. No public URL was issued, so public HTTPS health,
-root-page, browser, and post-STOP checks could not run. This is a DNS/network
-limitation of that run and does not establish that a provider rejected the
-connection. The v0.2.2 public results in this snapshot remain unverified; the
-successful v0.2.1 results above do not establish a successful v0.2.2 retest.
+Приемат се още доставчиците **localhost_run**, **pinggy** и **serveo**. Тестовете може да приключат поради документирана host key или readiness грешка; неуспешен опит не активира доставчика в приложението.
 
-The modular package contains 53 Python modules (6,345 lines at this recheck).
-The exact v0.2.1 monolith source is not present in this working directory, so
-an exact before/after source-line comparison could not be reproduced. The
-existing 101-test baseline was 97 passed, 4 skipped, and 0 failed in 45.5
-seconds.
+## Ограничения на проверките
 
-The final v0.2.2 automated run completed 125 tests: 121 passed, 4 skipped, and
-0 failed in 50.662 seconds. The four skips require symbolic-link or hard-link
-permissions unavailable to this Windows account/filesystem. The 100-cycle
-local lifecycle soak passed in 106.9 seconds. It measured a 652,021-byte traced
-Python allocation peak and Windows process handles at 226 initially, 252
-before full garbage collection, and 247 after collection. These are
-process-level handle counts; they cannot be attributed solely to 1ClickHost.
+Тестовете за символни връзки и за Range към символна връзка се пропускат, когато текущият Windows акаунт няма право да създава символни връзки. Приложението не променя Developer Mode или системните настройки за сигурност. Документацията на Cloudflare казва, че HTTP заглавките се предават към origin сървъра, но това не заменя реален тест с Quick Tunnel. Успешна локална проверка не гарантира глобална достъпност. Вече доставено или кеширано от браузър съдържание не може да бъде отдалечено премахнато след Stop.
 
-A Windows GUI constructor smoke rendered and switched through Home, Sites,
-Logs, and Settings with a temporary saved `example_site`, then exercised the
-first periodic refresh and empty UI event queue without callback errors.
-`Start.bat --no-launch` and `compileall` also passed. No provider tunnel was
-created by this GUI smoke.
+## Контролиран тест на свързаността — 30.11.2026 г.
 
-Measured performance comparison (unmeasured values are left explicit):
+В тестовата мрежа Cloudflared върна временния hostname преди Edge регистрацията. Незабавната публична DNS проверка върна **getaddrinfo failed**. Приложението изчака Edge регистрацията и запази временната DNS грешка в VERIFYING; крайният контролиран опит премина Health Check след 5.09 секунди. При друг контролиран опит забавянето беше 62.16 секунди, затова прозорецът за потвърждение от 120 секунди покрива реално забавяне на DNS/маршрута над предишния лимит от 30 секунди.
 
-Metric                         | v0.2.1 baseline                 | v0.2.2 recheck                  | Difference
-------------------------------|---------------------------------|---------------------------------|---------------------
-Application startup time      | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-Idle CPU / idle RAM           | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-RAM with one/multiple sites   | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-Worker threads                | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-Windows process handles       | 247 after full GC in soak       | 247 after full GC in soak       | 0 at this checkpoint
-Managed process count         | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-Periodic HTTP requests        | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-Normal log records            | NOT MEASURED                    | NOT MEASURED                    | NOT MEASURED
-Time to ONLINE                | 10.95s Cloudflare; 0.70s Tunnl  | NOT MEASURED (DNS blocked)      | NOT MEASURED
+При завършения тест началната страница на **example_site** и уникалният Health Check endpoint преминаха през curl.exe и Python urllib; Microsoft Edge headless показа очакваното заглавие на страницата. Python urllib потвърди Health Check body и no-store заглавките. След Stop Health Check endpoint-ът върна HTTP 502, а локалният порт беше освободен. Това е резултат от една мрежа, а не обещание за глобална достъпност.
 
-The final test suite is 24 tests larger than the 101-test baseline and took
-5.162 seconds longer in this run; this is test-suite duration, not application
-startup or runtime performance. No Python dependencies or tunnel executables
-were added, and `requirements.txt` is unchanged.
+## Повторна проверка на свързаността и жизнения цикъл — 01.12.2026 г.
+
+Cloudflare Quick Tunnel върна URL след 5.42 секунди и се регистрира в Edge след 5.91 секунди с QUIC. Health Check на приложението премина след 10.95 секунди. curl.exe, Python urllib и Microsoft Edge headless провериха началната страница на **example_site**; curl.exe и urllib провериха и уникалния Health Check. След Stop локалният порт беше освободен и endpoint-ът вече не обслужваше сесията.
+
+Tunnl.gg върна случаен публичен URL след 0.77 секунди. Health Check на приложението премина след 0.70 секунди; urllib провери уникалния Health Check и началната страница, а curl.exe провери началната страница. Edge показа предупредителната страница на Tunnl.gg за посетителите. След Stop SSH процесът приключи, локалният порт беше освободен, а нито endpoint-ът на сесията, нито **example_site** се обслужваха.
+
+Пълният автоматичен набор тогава премина 101 теста с 4 пропуснати теста поради ограниченията на средата и без неуспехи. Четирите пропуска изискват права за символни или твърди връзки, недостъпни за текущия Windows акаунт или файловата система. Локалният soak test със 100 цикъла премина за 110.2 секунди. Броят Windows process handles се променяше между циклите и се установи на 247 след garbage collection в тестовете с 1, 30 и 100 цикъла. Това е измерване на ниво процес и не означава, че всеки Windows handle принадлежи на сесия на 1ClickHost.
+
+## Проверка на модулната архитектура — 01.12.2026 г.
+
+Контролираните публични резултати за v0.2.1 по-горе са исторически. Отделната повторна проверка на v0.2.2 в тогавашната изпълнителна среда не успя да разреши публичните доставчици по DNS: **api.trycloudflare.com**, **localhost.run:22**, **free.pinggy.io:443**, **serveo.net:22** и **proxy.tunnl.gg:22**. Cloudflared отчете **lookup api.trycloudflare.com: no such host** и приключи с код 1 преди създаване на тунел; Windows OpenSSH съобщи **No such host is known** за SSH адресите. Не беше издаден публичен URL, затова не можаха да се изпълнят публичните HTTPS Health Check, проверката на началната страница, браузърната проверка или проверката след STOP. Това е DNS/мрежово ограничение на онзи опит и не доказва отказ от доставчик. Успешните резултати за v0.2.1 не са успешен повторен тест на v0.2.2.
+
+Модулният пакет съдържа 53 Python модула и 6 345 реда към тази проверка. Точният монолитен изходен код на v0.2.1 не присъства в работната папка, затова точно сравнение на редовете преди и след преструктурирането не можа да бъде възпроизведено. Базовият набор съдържаше 101 теста: 97 успешни, 4 пропуснати и 0 неуспешни за 45.5 секунди.
+
+Крайният автоматичен набор на v0.2.2 завърши 125 теста: 121 успешни, 4 пропуснати и 0 неуспешни за 50.662 секунди. Четирите пропуска са заради липса на права за символни или твърди връзки. Локалният soak test със 100 цикъла премина за 106.9 секунди. Измереният пик на Python allocations беше 652 021 байта; Windows process handles бяха 226 първоначално, 252 преди пълния garbage collection и 247 след него. Това са системни броячи на ниво процес, а не само handles на 1ClickHost.
+
+GUI smoke проверката създаде прозореца на Windows приложението и премина през Home, Sites, Logs и Settings със запазен временен **example_site**. Проверени бяха и първото периодично обновяване, и празната UI event queue — без callback грешки. **Start.bat --no-launch** и **compileall** също преминаха. Този GUI smoke не създаде тунел.
+
+Измерено сравнение на производителността (неизмерените стойности са оставени изрично):
+
+| Показател | Базова v0.2.1 | Повторна проверка v0.2.2 | Разлика |
+| --- | --- | --- | --- |
+| Време за стартиране на приложението | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| CPU и RAM в покой | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| RAM с един/няколко сайта | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| Работни нишки | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| Windows process handles | 247 след пълен GC при soak test | 247 след пълен GC при soak test | 0 при това измерване |
+| Брой управлявани процеси | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| Периодични HTTP заявки | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| Брой Normal лог записи | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО | НЕ Е ИЗМЕРЕНО |
+| Време до ONLINE | 10.95 сек. Cloudflare; 0.70 сек. Tunnl.gg | НЕ Е ИЗМЕРЕНО — DNS блокирано | НЕ Е ИЗМЕРЕНО |
+
+Крайният автоматичен набор съдържа 24 теста повече от базовия набор от 101 теста и отне с 5.162 секунди повече. Това е времетраене на тестовете, а не измерване на стартирането или работата на приложението. Не са добавени Python зависимости или тунелни изпълними файлове; **requirements.txt** е непроменен.
